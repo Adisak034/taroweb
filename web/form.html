@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบทำนายดวง - กรุณาพิมพ์คำถาม และถ่ายรูปไพ่ทาโร่</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .form-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        .form-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .form-title {
+            font-size: 1.5em;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .form-subtitle {
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+        
+        .required {
+            color: #ff6b6b;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s ease;
+            background: #fafafa;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+        }
+        
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        /* Camera Section */
+        .camera-section {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            background: #fafafa;
+            transition: all 0.3s ease;
+        }
+        
+        .camera-section.active {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .camera-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .camera-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-family: inherit;
+            transition: background 0.3s ease;
+        }
+        
+        .camera-btn:hover {
+            background: #5a67d8;
+        }
+        
+        .camera-btn.secondary {
+            background: #6c757d;
+        }
+        
+        .camera-btn.secondary:hover {
+            background: #5a6268;
+        }
+        
+        .camera-btn.danger {
+            background: #dc3545;
+        }
+        
+        .camera-btn.danger:hover {
+            background: #c82333;
+        }
+        
+        #video {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+        }
+        
+        #canvas {
+            display: none;
+        }
+        
+        .preview-image {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        
+        .camera-status {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 1.1em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-family: inherit;
+        }
+        
+        .submit-btn:hover {
+            background: #ff5252;
+        }
+        
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #999;
+            font-size: 0.85em;
+        }
+        
+        .form-footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        /* Responsive */
+        @media (max-width: 600px) {
+            .form-container {
+                padding: 25px;
+                margin: 10px;
+            }
+            
+            .camera-buttons {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .camera-btn {
+                margin-bottom: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div class="form-header">
+            <h1 class="form-title">ระบบทำนายดวง</h1>
+            <p class="form-subtitle">กรุณาพิมพ์คำถาม และถ่ายรูปไพ่ทาโร่/p>
+        </div>
+        
+        <form id="prediction-form">
+            <!-- Camera Section -->
+            <div class="form-group">
+                <label class="form-label">Image</label>
+                <div id="camera-section" class="camera-section">
+                    <div class="camera-buttons">
+                        <button type="button" id="start-camera" class="camera-btn">
+                            📷 เปิดกล้อง
+                        </button>
+                        <button type="button" id="take-photo" class="camera-btn secondary" style="display: none;">
+                            📸 ถ่ายรูป
+                        </button>
+                        <button type="button" id="retake-photo" class="camera-btn danger" style="display: none;">
+                            🔄 ถ่ายใหม่
+                        </button>
+                    </div>
+                    
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas"></canvas>
+                    <img id="preview" class="preview-image" style="display: none;" alt="Preview">
+                    
+                    <div id="camera-status" class="camera-status">
+                        ไม่ได้เลือกไฟล์ใด
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Question Input -->
+            <div class="form-group">
+                <label for="question" class="form-label">
+                    เรื่องที่อยากทำนาย <span class="required">*</span>
+                </label>
+                <textarea 
+                    id="question" 
+                    name="question" 
+                    class="form-input form-textarea" 
+                    placeholder="การเรียน,การงาน,ความรัก"
+                    required
+                ></textarea>
+            </div>
+            
+            <!-- Submit Section -->
+            <div class="form-group">
+                <label class="form-label">ส่งรูป</label>
+                <button type="submit" id="submit-btn" class="submit-btn">
+                    Submit
+                </button>
+            </div>
+        </form>
+        
+        <!-- <div class="form-footer">
+            Form automated with <a href="https://n8n.io" target="_blank">🔗 n8n</a>
+        </div> -->
+    </div>
+
+    <script>
+        let stream = null;
+        let capturedImageData = null;
+        
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const preview = document.getElementById('preview');
+        const startCameraBtn = document.getElementById('start-camera');
+        const takePhotoBtn = document.getElementById('take-photo');
+        const retakePhotoBtn = document.getElementById('retake-photo');
+        const cameraStatus = document.getElementById('camera-status');
+        const cameraSection = document.getElementById('camera-section');
+        const form = document.getElementById('prediction-form');
+        
+        // เปิดกล้อง
+        startCameraBtn.addEventListener('click', async () => {
+            try {
+                cameraStatus.textContent = 'กำลังเปิดกล้อง...';
+                
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        width: 640, 
+                        height: 480,
+                        facingMode: 'environment' // ใช้กล้องหลัง
+                    }
+                });
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                
+                startCameraBtn.style.display = 'none';
+                takePhotoBtn.style.display = 'inline-block';
+                
+                cameraSection.classList.add('active');
+                cameraStatus.textContent = 'กล้องพร้อมใช้งาน - กดปุ่มถ่ายรูป';
+                
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                cameraStatus.textContent = 'ไม่สามารถเข้าถึงกล้องได้';
+                alert('ไม่สามารถเข้าถึงกล้องได้ กรุณาตรวจสอบการตั้งค่าเบราว์เซอร์');
+            }
+        });
+        
+        // ถ่ายรูป
+        takePhotoBtn.addEventListener('click', () => {
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // วาดภาพจากวิดีโอลงบน canvas
+            context.drawImage(video, 0, 0);
+            
+            // แปลงเป็น data URL
+            capturedImageData = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // แสดงภาพตัวอย่าง
+            preview.src = capturedImageData;
+            preview.style.display = 'block';
+            
+            // ซ่อนวิดีโอ
+            video.style.display = 'none';
+            
+            // ปรับปุ่ม
+            takePhotoBtn.style.display = 'none';
+            retakePhotoBtn.style.display = 'inline-block';
+            
+            cameraStatus.textContent = 'ถ่ายรูปเรียบร้อย';
+            
+            // หยุด stream
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+        
+        // ถ่ายรูปใหม่
+        retakePhotoBtn.addEventListener('click', () => {
+            capturedImageData = null;
+            preview.style.display = 'none';
+            
+            retakePhotoBtn.style.display = 'none';
+            startCameraBtn.style.display = 'inline-block';
+            
+            cameraSection.classList.remove('active');
+            cameraStatus.textContent = 'ไม่ได้เลือกไฟล์ใด';
+        });
+        
+        // ส่งฟอร์ม
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const question = document.getElementById('question').value.trim();
+            
+            if (!question) {
+                alert('กรุณากรอกคำถาม');
+                return;
+            }
+            
+            if (!capturedImageData) {
+                alert('กรุณาถ่ายรูปไพ่ทาโร่ก่อนส่ง');
+                return;
+            }
+            
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'กำลังส่งข้อมูล...';
+            
+            try {
+                // เตรียมข้อมูลสำหรับส่ง
+                const formData = {
+                    topic: question,
+                    image: capturedImageData,
+                    timestamp: new Date().toISOString()
+                };
+                
+                // ส่งข้อมูลไปยัง form submission endpoint
+                const response = await fetch('/submit-form', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.ok) {
+                    alert('ส่งข้อมูลไปยัง n8n เรียบร้อย! กำลังประมวลผลคำทำนาย...');
+                    
+                    // รีเซ็ตฟอร์ม
+                    form.reset();
+                    capturedImageData = null;
+                    preview.style.display = 'none';
+                    retakePhotoBtn.style.display = 'none';
+                    startCameraBtn.style.display = 'inline-block';
+                    cameraSection.classList.remove('active');
+                    cameraStatus.textContent = 'ไม่ได้เลือกไฟล์ใด';
+                    
+                    // ไปหน้าแสดงผล
+                    // setTimeout(() => {
+                    //     window.location.href = '/';
+                    // }, 2000);
+                    
+                } else {
+                    throw new Error('Network response was not ok');
+                }
+                
+            } catch (error) {
+                console.error('Error submitting form:', error);
+                alert('เกิดข้อผิดพลาดในการส่งข้อมูลไปยัง n8n กรุณาลองใหม่อีกครั้ง');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit';
+            }
+        });
+        
+        // ปิด camera stream เมื่อออกจากหน้า
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>

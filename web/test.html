@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>SSE Test</title>
+</head>
+<body>
+    <h1>SSE Connection Test</h1>
+    <div id="status">Connecting...</div>
+    <div id="data">No data yet</div>
+    <button onclick="loadData()">Load Data</button>
+    
+    <script>
+        function loadData() {
+            fetch('/api/data')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('data').innerHTML = 'Data: ' + JSON.stringify(data, null, 2);
+                })
+                .catch(err => {
+                    document.getElementById('data').innerHTML = 'Error: ' + err;
+                });
+        }
+        
+        const eventSource = new EventSource('/api/stream');
+        eventSource.onopen = () => {
+            document.getElementById('status').innerHTML = 'Connected ✅';
+        };
+        eventSource.onmessage = (event) => {
+            document.getElementById('status').innerHTML = 'Message received: ' + event.data;
+        };
+        eventSource.onerror = () => {
+            document.getElementById('status').innerHTML = 'Connection error ❌';
+        };
+    </script>
+</body>
+</html>
